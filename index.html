@@ -1,13 +1,14 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>Talha Aksoy — field-native geospatial tools</title>
-<meta name="description" content="Browser-native tools for satellite overpass planning, urban wind screening, GIS/CAD conversion, and field visibility survey. Associate Professor of Landscape Architecture, Kırklareli University.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Spectral:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta content="Browser-native tools for satellite overpass planning, urban wind screening, GIS/CAD conversion, and field visibility survey. Associate Professor of Landscape Architecture, Kırklareli University." name="description"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=Spectral:ital,wght@0,400;0,500;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
 <style>
 :root{
   --bg:#f4f5f0;
@@ -72,65 +73,62 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
   @keyframes rise{to{opacity:1;transform:none}}
 }
 @media(max-width:560px){ body{font-size:16.5px} }
+
+.tool-image{width:100%;display:block;margin:18px 0 22px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;transition:transform .25s ease,box-shadow .25s ease}
+.tool-image:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.08)}
+.tool-image img{display:block;width:100%;height:auto}
+
 </style>
 </head>
 <body>
 <div class="wrap">
-
-  <p class="eyebrow fade">Field-native geospatial tools</p>
-  <h1 class="fade">Talha Aksoy</h1>
-  <p class="role fade">Associate Professor of Landscape Architecture, Kırklareli University — remote sensing, GIS, spatial statistics and UAV photogrammetry.</p>
-  <p class="lede">Browser-native tools, each built because a field campaign needed it. They run entirely on the device: <em>no server, no upload, nothing leaves your machine</em>. Single-purpose, dependency-light, open source.</p>
-
-  <p class="count">04 tools · MIT licensed · runs offline</p>
-
-  <article class="proj">
-    <p class="kind"><span class="idx">01</span>Orbit · Solar geometry</p>
-    <h2><a href="https://tlhksy.github.io/Overpass/">Overpass Planner</a></h2>
-    <p>When will a satellite pass over my field site, and where will the sun be at that moment? Click a point; the page fetches current orbital elements, propagates them with SGP4, and returns overpass times for Sentinel-2, Landsat, Sentinel-1 and MODIS — each with the ground track, a swath-edge warning, and the solar elevation, zenith and true solar time at closest approach. Built to align UAV flights with satellite acquisitions.</p>
-    <p class="links">
-      <a href="https://tlhksy.github.io/Overpass/">Open tool <span class="arw">→</span></a>
-      <a href="https://github.com/tlhksy/Overpass">Source</a>
-    </p>
-  </article>
-
-  <article class="proj">
-    <p class="kind"><span class="idx">02</span>Microclimate · Wind screening</p>
-    <h2><a href="https://tlhksy.github.io/Anemograf/">Anemograf — shelterbelt &amp; wake</a></h2>
-    <p>Draw a windbreak as a porous line — a hedge or tree row — or a building block as a solid mass; the tool projects the downwind shelter from empirical shelterbelt and bluff-body wake relations, contoured by percent wind reduction. It pulls the site's prevailing wind from ERA5 reanalysis, and stays honest about its limits: a geometric screening model, not CFD, mapping only the sheltered wake — not the corner jets and channelling between blocks that often decide pedestrian comfort. Export the shelter zones as GeoJSON, KML or Shapefile.</p>
-    <p class="links">
-      <a href="https://tlhksy.github.io/Anemograf/">Open tool <span class="arw">→</span></a>
-      <a href="https://github.com/tlhksy/Anemograf">Source</a>
-    </p>
-  </article>
-
-  <article class="proj">
-    <p class="kind"><span class="idx">03</span>Vector data · GIS ⇄ CAD</p>
-    <h2><a href="https://tlhksy.github.io/Convert/">Pafta — vector converter</a></h2>
-    <p>A converter between GIS and CAD formats — but the point is not the conversion, it is the loss report. Every run says exactly what it gave up: field names truncated to ten characters, layers transliterated to ASCII, polygon holes split into separate polylines. It refuses to write a DXF in geographic coordinates, because a unitless drawing measured in degrees is silently broken. Transforms agree with PROJ to better than a millimetre; outputs are checked in CI against pyshp and ezdxf — third-party readers, not its own. <em>Pafta</em> means map sheet.</p>
-    <p class="links">
-      <a href="https://tlhksy.github.io/Convert/">Open tool <span class="arw">→</span></a>
-      <a href="https://github.com/tlhksy/Convert">Source</a>
-    </p>
-  </article>
-
-  <article class="proj">
-    <p class="kind"><span class="idx">04</span>Field survey · Transect</p>
-    <h2><a href="https://tlhksy.github.io/LandscapeWalker-/">Field Visibility Recorder</a></h2>
-    <p>A phone-first tool for walking a transect. At each stop you photograph and classify the view, and the app records position, camera azimuth, route bearing, GPS elevation and segment slope. A built-in clinometer measures ground slope and object height from the phone's orientation sensors. Everything is stored on the device and resumes where you left off; export as a printable site report, GeoJSON for GIS and Earth Engine, or a CSV attribute table.</p>
-    <p class="links">
-      <a href="https://tlhksy.github.io/LandscapeWalker-/">Open tool <span class="arw">→</span></a>
-      <a href="https://github.com/tlhksy/LandscapeWalker-">Source</a>
-    </p>
-  </article>
-
-  <footer>
-    <span><a href="https://github.com/tlhksy">github.com/tlhksy</a></span>
-    <span>Kırklareli · TR</span>
-    <span class="spacer"></span>
-    <span>falsification-first · methods before conclusions</span>
-  </footer>
-
+<p class="eyebrow fade">Field-native geospatial tools</p>
+<h1 class="fade">Talha Aksoy</h1>
+<p class="role fade">Associate Professor of Landscape Architecture, Kırklareli University — remote sensing, GIS, spatial statistics and UAV photogrammetry.</p>
+<p class="lede">Browser-native tools, each built because a field campaign needed it. They run entirely on the device: <em>no server, no upload, nothing leaves your machine</em>. Single-purpose, dependency-light, open source.</p>
+<p class="count">04 tools · MIT licensed · runs offline</p>
+<article class="proj">
+<p class="kind"><span class="idx">01</span>Orbit · Solar geometry</p>
+<h2><a href="https://tlhksy.github.io/Overpass/">Overpass Planner</a></h2><a class="tool-image" href="https://tlhksy.github.io/Overpass/"><img alt="Overpass Planner" src="1orbit.png"/></a>
+<p>When will a satellite pass over my field site, and where will the sun be at that moment? Click a point; the page fetches current orbital elements, propagates them with SGP4, and returns overpass times for Sentinel-2, Landsat, Sentinel-1 and MODIS — each with the ground track, a swath-edge warning, and the solar elevation, zenith and true solar time at closest approach. Built to align UAV flights with satellite acquisitions.</p>
+<p class="links">
+<a href="https://tlhksy.github.io/Overpass/">Open tool <span class="arw">→</span></a>
+<a href="https://github.com/tlhksy/Overpass">Source</a>
+</p>
+</article>
+<article class="proj">
+<p class="kind"><span class="idx">02</span>Microclimate · Wind screening</p>
+<h2><a href="https://tlhksy.github.io/Anemograf/">Anemograf — shelterbelt &amp; wake</a></h2><a class="tool-image" href="https://tlhksy.github.io/Anemograf/"><img alt="Anemograf — shelterbelt &amp; wake" src="2microclimate.png"/></a>
+<p>Draw a windbreak as a porous line — a hedge or tree row — or a building block as a solid mass; the tool projects the downwind shelter from empirical shelterbelt and bluff-body wake relations, contoured by percent wind reduction. It pulls the site's prevailing wind from ERA5 reanalysis, and stays honest about its limits: a geometric screening model, not CFD, mapping only the sheltered wake — not the corner jets and channelling between blocks that often decide pedestrian comfort. Export the shelter zones as GeoJSON, KML or Shapefile.</p>
+<p class="links">
+<a href="https://tlhksy.github.io/Anemograf/">Open tool <span class="arw">→</span></a>
+<a href="https://github.com/tlhksy/Anemograf">Source</a>
+</p>
+</article>
+<article class="proj">
+<p class="kind"><span class="idx">03</span>Vector data · GIS ⇄ CAD</p>
+<h2><a href="https://tlhksy.github.io/Convert/">Pafta — vector converter</a></h2><a class="tool-image" href="https://tlhksy.github.io/Convert/"><img alt="Pafta — vector converter" src="3vector.png"/></a>
+<p>A converter between GIS and CAD formats — but the point is not the conversion, it is the loss report. Every run says exactly what it gave up: field names truncated to ten characters, layers transliterated to ASCII, polygon holes split into separate polylines. It refuses to write a DXF in geographic coordinates, because a unitless drawing measured in degrees is silently broken. Transforms agree with PROJ to better than a millimetre; outputs are checked in CI against pyshp and ezdxf — third-party readers, not its own. <em>Pafta</em> means map sheet.</p>
+<p class="links">
+<a href="https://tlhksy.github.io/Convert/">Open tool <span class="arw">→</span></a>
+<a href="https://github.com/tlhksy/Convert">Source</a>
+</p>
+</article>
+<article class="proj">
+<p class="kind"><span class="idx">04</span>Field survey · Transect</p>
+<h2><a href="https://tlhksy.github.io/LandscapeWalker-/">Field Visibility Recorder</a></h2><a class="tool-image" href="https://tlhksy.github.io/LandscapeWalker-/"><img alt="Field Visibility Recorder" src="4survey.png"/></a>
+<p>A phone-first tool for walking a transect. At each stop you photograph and classify the view, and the app records position, camera azimuth, route bearing, GPS elevation and segment slope. A built-in clinometer measures ground slope and object height from the phone's orientation sensors. Everything is stored on the device and resumes where you left off; export as a printable site report, GeoJSON for GIS and Earth Engine, or a CSV attribute table.</p>
+<p class="links">
+<a href="https://tlhksy.github.io/LandscapeWalker-/">Open tool <span class="arw">→</span></a>
+<a href="https://github.com/tlhksy/LandscapeWalker-">Source</a>
+</p>
+</article>
+<footer>
+<span><a href="https://github.com/tlhksy">github.com/tlhksy</a></span>
+<span>Kırklareli · TR</span>
+<span class="spacer"></span>
+<span>falsification-first · methods before conclusions</span>
+</footer>
 </div>
 </body>
 </html>
