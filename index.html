@@ -1,134 +1,183 @@
 <!DOCTYPE html>
-
-<html lang="en">
+<html lang="tr">
 <head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Talha Aksoy — field-native geospatial tools</title>
-<meta content="Browser-native tools for satellite overpass planning, urban wind screening, GIS/CAD conversion, and field visibility survey. Associate Professor of Landscape Architecture, Kırklareli University." name="description"/>
-<link href="https://fonts.googleapis.com" rel="preconnect"/>
-<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=Spectral:ital,wght@0,400;0,500;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
-<style>
-:root{
-  --bg:#f4f5f0;
-  --ink:#1a231f;
-  --accent:#2f6d54;
-  --dim:#6a736c;
-  --line:#dcded6;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  margin:0;background:var(--bg);color:var(--ink);
-  font-family:"Spectral",Georgia,serif;font-size:18px;line-height:1.62;
-  -webkit-font-smoothing:antialiased;
-}
-.wrap{max-width:680px;margin:0 auto;padding:clamp(40px,9vh,96px) clamp(22px,6vw,34px) 64px}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>tlhksy@github: ~/tools</title>
+    <style>
+        :root {
+            --base03:#002b36; --base02:#073642; --base01:#586e75; --base00:#657b83;
+            --base0:#839496; --base1:#93a1a1; --base2:#eee8d5; --base3:#fdf6e3;
+            --yellow:#b58900; --orange:#cb4b16; --red:#dc322f; --magenta:#d33682;
+            --violet:#6c71c4; --blue:#268bd2; --cyan:#2aa198; --green:#859900;
+        }
+        body {
+            background-color: var(--base3);
+            color: var(--base00);
+            font-family: 'Consolas', 'Cascadia Code', 'Lucida Console', monospace;
+            font-size: 16px;
+            margin: 0;
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh;
+        }
+        .terminal { max-width: 820px; width: 100%; padding: 20px; }
+        .prompt-line { margin-top: 20px; margin-bottom: 4px; }
+        .prompt-line:first-child { margin-top: 0; }
+        .user { color: var(--green); font-weight: bold; }
+        .colon, .dollar { color: var(--base00); }
+        .path { color: var(--blue); font-weight: bold; }
+        .cmd { color: var(--base01); margin-left: 4px; font-weight: bold; }
+        .output { color: var(--base00); line-height: 1.4; }
+        a { color: var(--blue); text-decoration: none; transition: color .2s, text-decoration .2s; cursor: pointer; }
+        a:hover { color: var(--cyan); text-decoration: underline; text-underline-offset: 4px; }
 
-/* header */
-.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.2em;
-  text-transform:uppercase;color:var(--accent);margin:0 0 22px}
-h1{font-family:"Space Grotesk",sans-serif;font-weight:700;
-  font-size:clamp(30px,6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 18px}
-.role{color:var(--dim);font-size:clamp(15px,2.4vw,18px);max-width:54ch;margin:0 0 26px}
-.lede{max-width:58ch;margin:0}
-.lede em{font-style:italic;color:var(--accent)}
+        /* ---- ASCII banner ---- */
+        .banner { white-space: pre; line-height: 1.15; margin: 0 0 8px 0; font-size: 15px; }
+        .c-sun { color: var(--yellow); } .c-wind { color: var(--cyan); }
+        .c-tree { color: var(--green); } .c-terr { color: var(--base01); } .c-dim { color: var(--base1); }
 
-.count{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;
-  text-transform:uppercase;color:var(--dim);margin:52px 0 4px}
+        /* ---- bio ---- */
+        .bio { color: var(--base00); line-height: 1.55; max-width: 74ch; margin: 0; white-space: normal; }
+        .bio b { color: var(--base01); }
 
-/* tools */
-.proj{padding:30px 0;border-top:1px solid var(--line)}
-.proj:first-of-type{border-top:1.5px solid var(--ink)}
-.kind{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.13em;
-  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
-.kind .idx{color:var(--dim);margin-right:12px}
-.proj h2{font-family:"Space Grotesk",sans-serif;font-weight:500;
-  font-size:clamp(21px,3.4vw,27px);letter-spacing:-.01em;margin:0 0 10px;line-height:1.12}
-.proj h2 a{color:var(--ink);text-decoration:none;
-  background-image:linear-gradient(var(--accent),var(--accent));
-  background-size:0% 1.5px;background-position:0 100%;background-repeat:no-repeat;
-  transition:background-size .3s}
-.proj h2 a:hover,.proj h2 a:focus{background-size:100% 1.5px}
-.proj p{margin:0 0 16px;max-width:62ch}
-.links{font-family:"IBM Plex Mono",monospace;font-size:12.5px;display:flex;gap:20px;flex-wrap:wrap}
-.links a{color:var(--accent);text-decoration:none;border-bottom:1px solid transparent;padding-bottom:1px}
-.links a:hover,.links a:focus{border-bottom-color:var(--accent)}
-.links a .arw{color:var(--dim)}
+        /* ---- app tree ---- */
+        .tree-node { white-space: pre; color: var(--base01); }
+        .tree-node > a { font-weight: bold; }
+        .tag { color: var(--base1); font-weight: normal; }
+        .app-details {
+            display: none; color: var(--base01); font-size: .95em;
+            margin-left: 3.5ch; padding-left: 2ch; border-left: 1px solid var(--base1);
+            margin-top: 4px; margin-bottom: 12px; max-width: 720px; white-space: normal;
+        }
+        .tree-node.last .app-details { border-left: none; padding-left: 2.1ch; }
+        .app-details b { color: var(--base00); }
+        .launch-link { color: var(--orange); text-decoration: none; font-weight: bold; display: inline-block; margin-top: 12px; }
+        .launch-link:hover { color: var(--red); text-decoration: underline; }
 
-footer{margin-top:44px;padding-top:22px;border-top:1.5px solid var(--ink);
-  font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--dim);
-  display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline}
-footer a{color:var(--accent);text-decoration:none;border-bottom:1px solid transparent}
-footer a:hover,footer a:focus{border-bottom-color:var(--accent)}
-footer .spacer{flex:1}
+        /* ---- social logos ---- */
+        .social { display: flex; gap: 26px; align-items: center; flex-wrap: wrap; }
+        .social a { display: inline-flex; align-items: center; gap: 7px; color: var(--base01); text-decoration: none; }
+        .social a svg { width: 18px; height: 18px; fill: currentColor; transition: fill .2s; }
+        .social a:hover { text-decoration: none; }
+        .social a.scholar:hover { color: var(--base00); }
+        .social a.twitter:hover { color: var(--blue); }
+        .social a.github:hover  { color: var(--base03); }
 
-a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:1px}
+        .divider { white-space: pre; color: var(--base1); margin: 16px 0 4px 0; }
+        .cursor {
+            display: inline-block; width: 10px; height: 1.1em; background-color: var(--base01);
+            animation: blink 1s step-end infinite; vertical-align: bottom; margin-left: 4px; margin-bottom: 2px;
+        }
+        @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
 
-@media (prefers-reduced-motion:no-preference){
-  .fade{opacity:0;transform:translateY(8px);animation:rise .6s cubic-bezier(.2,.7,.2,1) forwards}
-  .fade:nth-child(2){animation-delay:.06s}
-  .fade:nth-child(3){animation-delay:.12s}
-  @keyframes rise{to{opacity:1;transform:none}}
-}
-@media(max-width:560px){ body{font-size:16.5px} }
-
-.tool-image{width:100%;display:block;margin:18px 0 22px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;transition:transform .25s ease,box-shadow .25s ease}
-.tool-image:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.08)}
-.tool-image img{display:block;width:100%;height:auto}
-
-</style>
+        @media (max-width: 560px) { body { font-size: 13px; } .banner { font-size: 12px; } }
+    </style>
+    <script>
+        function toggleDetails(event, id) {
+            event.preventDefault();
+            const d = document.getElementById(id);
+            d.style.display = (d.style.display === "none" || d.style.display === "") ? "block" : "none";
+        }
+    </script>
 </head>
 <body>
-<div class="wrap">
-<p class="eyebrow fade">Field-native geospatial tools</p>
-<h1 class="fade">Talha Aksoy</h1>
-<p class="role fade">Associate Professor of Landscape Architecture, Kırklareli University — remote sensing, GIS, spatial statistics and UAV photogrammetry.</p>
-<p class="lede">Browser-native tools, each built because a field campaign needed it. They run entirely on the device: <em>no server, no upload, nothing leaves your machine</em>. Single-purpose, dependency-light, open source.</p>
-<p class="count">04 tools · MIT licensed · runs offline</p>
-<article class="proj">
-<p class="kind"><span class="idx">01</span>Orbit · Solar geometry</p>
-<h2><a href="https://tlhksy.github.io/Overpass/">Overpass Planner</a></h2><a class="tool-image" href="https://tlhksy.github.io/Overpass/"><img alt="Overpass Planner" src="1orbit.png"/></a>
-<p>When will a satellite pass over my field site, and where will the sun be at that moment? Click a point; the page fetches current orbital elements, propagates them with SGP4, and returns overpass times for Sentinel-2, Landsat, Sentinel-1 and MODIS — each with the ground track, a swath-edge warning, and the solar elevation, zenith and true solar time at closest approach. Built to align UAV flights with satellite acquisitions.</p>
-<p class="links">
-<a href="https://tlhksy.github.io/Overpass/">Open tool <span class="arw">→</span></a>
-<a href="https://github.com/tlhksy/Overpass">Source</a>
-</p>
-</article>
-<article class="proj">
-<p class="kind"><span class="idx">02</span>Microclimate · Wind screening</p>
-<h2><a href="https://tlhksy.github.io/Anemograf/">Anemograf — shelterbelt &amp; wake</a></h2><a class="tool-image" href="https://tlhksy.github.io/Anemograf/"><img alt="Anemograf — shelterbelt &amp; wake" src="2microclimate.png"/></a>
-<p>Draw a windbreak as a porous line — a hedge or tree row — or a building block as a solid mass; the tool projects the downwind shelter from empirical shelterbelt and bluff-body wake relations, contoured by percent wind reduction. It pulls the site's prevailing wind from ERA5 reanalysis, and stays honest about its limits: a geometric screening model, not CFD, mapping only the sheltered wake — not the corner jets and channelling between blocks that often decide pedestrian comfort. Export the shelter zones as GeoJSON, KML or Shapefile.</p>
-<p class="links">
-<a href="https://tlhksy.github.io/Anemograf/">Open tool <span class="arw">→</span></a>
-<a href="https://github.com/tlhksy/Anemograf">Source</a>
-</p>
-</article>
-<article class="proj">
-<p class="kind"><span class="idx">03</span>Vector data · GIS ⇄ CAD</p>
-<h2><a href="https://tlhksy.github.io/Convert/">Pafta — vector converter</a></h2><a class="tool-image" href="https://tlhksy.github.io/Convert/"><img alt="Pafta — vector converter" src="3vector.png"/></a>
-<p>A converter between GIS and CAD formats — but the point is not the conversion, it is the loss report. Every run says exactly what it gave up: field names truncated to ten characters, layers transliterated to ASCII, polygon holes split into separate polylines. It refuses to write a DXF in geographic coordinates, because a unitless drawing measured in degrees is silently broken. Transforms agree with PROJ to better than a millimetre; outputs are checked in CI against pyshp and ezdxf — third-party readers, not its own. <em>Pafta</em> means map sheet.</p>
-<p class="links">
-<a href="https://tlhksy.github.io/Convert/">Open tool <span class="arw">→</span></a>
-<a href="https://github.com/tlhksy/Convert">Source</a>
-</p>
-</article>
-<article class="proj">
-<p class="kind"><span class="idx">04</span>Field survey · Transect</p>
-<h2><a href="https://tlhksy.github.io/LandscapeWalker-/">Field Visibility Recorder</a></h2><a class="tool-image" href="https://tlhksy.github.io/LandscapeWalker-/"><img alt="Field Visibility Recorder" src="4survey.png"/></a>
-<p>A phone-first tool for walking a transect. At each stop you photograph and classify the view, and the app records position, camera azimuth, route bearing, GPS elevation and segment slope. A built-in clinometer measures ground slope and object height from the phone's orientation sensors. Everything is stored on the device and resumes where you left off; export as a printable site report, GeoJSON for GIS and Earth Engine, or a CSV attribute table.</p>
-<p class="links">
-<a href="https://tlhksy.github.io/LandscapeWalker-/">Open tool <span class="arw">→</span></a>
-<a href="https://github.com/tlhksy/LandscapeWalker-">Source</a>
-</p>
-</article>
-<footer>
-<span><a href="https://github.com/tlhksy">github.com/tlhksy</a></span>
-<span>Kırklareli · TR</span>
-<span class="spacer"></span>
-<span>falsification-first · methods before conclusions</span>
-</footer>
-</div>
+    <div class="terminal">
+
+        <!-- ASCII motd: sun · wind · tree · contour = heliograf · anemograf · dendrograf · gis -->
+        <div class="banner"><span class="c-sun">     \ | /       </span><span class="c-dim">tlhksy@github — browser-native geospatial tools</span>
+<span class="c-sun">   -- (o) --     </span><span class="c-dim">no server · no upload · runs on device · MIT</span>
+<span class="c-wind">    ~  ~  ~      </span><span class="c-dim">falsification-first · methods before conclusions</span>
+<span class="c-tree">      ,^,        </span>
+<span class="c-tree">     /###\       </span><span class="c-terr">sun</span> <span class="c-dim">·</span> <span class="c-wind">wind</span> <span class="c-dim">·</span> <span class="c-tree">trees</span> <span class="c-dim">·</span> <span class="c-terr">terrain</span>
+<span class="c-terr">  .-~~~~~~~-.    </span>
+<span class="c-terr">~~~~~~~~~~~~~~~~~</span></div>
+
+        <div class="prompt-line">
+            <span class="user">tlhksy@github</span><span class="colon">:</span><span class="path">~</span><span class="dollar">$</span>
+            <span class="cmd">cd tools</span>
+        </div>
+
+        <div class="prompt-line">
+            <span class="user">tlhksy@github</span><span class="colon">:</span><span class="path">~/tools</span><span class="dollar">$</span>
+            <span class="cmd">cat profile.txt</span>
+        </div>
+        <div class="output" style="white-space: pre; margin-bottom: 10px;">Hi, I am Talha AKSOY!
+Landscape Architecture · Remote Sensing · GIS · Spatial Statistics · UAV</div>
+        <p class="bio">I am an Associate Professor (Doçent) of Landscape Architecture at Kırklareli University,
+working where <b>remote sensing, GIS, spatial statistics and UAV photogrammetry</b> meet
+landscape and urban design. I build small, browser-native tools that turn field problems
+— where a building's shadow falls, how a windbreak shelters a site, how a tree shades a
+garden across the seasons — into honest, fully client-side software: no server, no upload,
+open source. My approach is <b>falsification-first</b>: every tool states its assumptions
+and what it deliberately leaves out. Research interests span solar geometry and urban
+microclimate, geospatial data conversion, and spatial point-pattern analysis.</p>
+
+        <div class="prompt-line">
+            <span class="user">tlhksy@github</span><span class="colon">:</span><span class="path">~/tools</span><span class="dollar">$</span>
+            <span class="cmd">tree ./apps/</span>
+        </div>
+        <div class="output">
+            <div class="path" style="white-space: pre; margin-bottom: 4px;">./apps/</div>
+
+            <div class="tree-node">├── <a onclick="toggleDetails(event, 'helio')">Heliograf</a>  <span class="tag"># bina gölgesi</span>
+<div id="helio" class="app-details"><b>Yöntem &amp; varsayımlar (sorgulanabilir):</b>
+Bina taban poligonları çizilir, yükseklik verilir; SunCalc (SPA) ile <b>günlük / mevsimsel / yıllık</b> gölge katmanları üretilir. Taban ∪ ötelenmiş taban ∪ kenar süpürme dörtgenlerinin birleşiminden gölge silüeti, silüet − taban ile kesin gölge çıkar. GeoJSON / KML / Shapefile aktarımı, WGS84.
+<br><br><i>Dışarıda:</i> arazi eğimi (DEM), çatı formu, ışın-izleme. Göreli desen için güvenilir, mutlak ölçüm değil.
+<a href="https://tlhksy.github.io/Heliograf/" target="_blank" class="launch-link">&gt; run.bat Heliograf --web</a></div></div>
+
+            <div class="tree-node">├── <a onclick="toggleDetails(event, 'anemo')">Anemograf</a>  <span class="tag"># rüzgârkıran</span>
+<div id="anemo" class="app-details"><b>Yöntem &amp; varsayımlar (sorgulanabilir):</b>
+Bu araç <b>CFD değil</b>; yerleşik rüzgârkıran (shelterbelt) literatürüne dayalı geometrik bir tarama modelidir. Merkez hattı bağıl hızı U/U0, aşağı-rüzgâr mesafesi x/H ve gözenekliliğin fonksiyonudur. <b>Hat</b> (gözenekli) ve <b>Kütle</b> (bluff-body) engel tipleri modellenir. Hâkim rüzgâr ERA5 reanalizinden (anahtarsız) çekilebilir.
+<br><br><i>Önemli uyarı:</i> kütlelerin rüzgârı köşelerde hızlandırdığı bölgeler (köşe jetleri / kanallanma) çizilmez; yalnız korunan rüzgâr gölgesi gösterilir.
+<a href="https://tlhksy.github.io/Anemograf/" target="_blank" class="launch-link">&gt; run.bat Anemograf --web</a></div></div>
+
+            <div class="tree-node">├── <a onclick="toggleDetails(event, 'dendro')">Dendrograf</a>  <span class="tag"># ağaç gölgesi</span>
+<div id="dendro" class="app-details"><b>Yöntem &amp; varsayımlar (sorgulanabilir):</b>
+<b>Boy:</b> kameralı klinometre — ağacın tepesine, tabanına ve taç kenarına dokunulur; açı = cihaz eğimi + pikselin FOV açısı, H = d·(tan α + tan β), taç yarıçapı yatay açıdan.
+<b>Gölge:</b> taç, seçilen şekle göre (yuvarlak / sütun / konik / yayvan) bir <b>dönel gövde</b> olarak dilimlenip her diskin gölge çemberinin dışbükey zarfıyla modellenir (SunCalc SPA). Yaprak döken / herdem yeşil ayrımıyla <b>mevsimsel yoğunluk</b> hesaba katılır.
+<br><br><i>Dışarıda:</i> arazi eğimi, gerçek ışık dağılımı, komşu gölgeler.
+<a href="https://tlhksy.github.io/Dendrograf/" target="_blank" class="launch-link">&gt; run.bat Dendrograf --web</a></div></div>
+
+            <div class="tree-node">├── <a onclick="toggleDetails(event, 'overpass')">Overpass</a>   <span class="tag"># uydu geçişi</span>
+<div id="overpass" class="app-details"><b>Yöntem:</b>
+Pozisyonlar TEME çerçevesinde SGP4 ile kurgulanır, GMST ile ECF'ye döndürülür ve WGS-84'e dönüştürülür. Nadir mesafesi, istasyon ile alt nokta arasındaki büyük daire mesafesidir. Güneş konumu NOAA algoritmasını izler. Kırılma, kutupsal hareket ve TLE epok sapması göz ardı edilir; SGP4 doğruluğu epok yaşı ile azalır.
+<a href="https://tlhksy.github.io/Overpass/" target="_blank" class="launch-link">&gt; run.bat Overpass --web</a></div></div>
+
+            <div class="tree-node">├── <a onclick="toggleDetails(event, 'convert')">Convert</a>    <span class="tag"># vektör dönüştürücü</span>
+<div id="convert" class="app-details"><b>Yöntem:</b>
+Shapefile, GeoJSON, KML, GPX ve CSV dosyalarını birbirine ve DXF'e çevirir. Koordinat sistemini dönüştürür ve dönüşüm esnasında <b>neyin kaybedildiğini satır satır</b> raporlar (10 karaktere kısaltılan alanlar, ASCII'ye çevrilen katman adları, poligon deliklerinin ayrılması). Coğrafi (derece) DXF yazmayı reddeder.
+<a href="https://tlhksy.github.io/Convert/" target="_blank" class="launch-link">&gt; run.bat Convert --web</a></div></div>
+
+            <div class="tree-node last">└── <a onclick="toggleDetails(event, 'lw')">LandscapeWalker</a>  <span class="tag"># saha etüdü</span>
+<div id="lw" class="app-details">Bir transekt boyunca yürürken her durakta manzarayı fotoğraflayıp sınıflandıran, konum / kamera azimutu / rota yönü / GPS kotu / eğim kaydeden telefon-öncelikli saha aracı. Dahili klinometre eğim ve nesne yüksekliğini ölçer. Her şey cihazda saklanır; PDF saha raporu, GeoJSON ve CSV olarak aktarılır.
+<a href="https://tlhksy.github.io/LandscapeWalker-/" target="_blank" class="launch-link">&gt; run.bat LandscapeWalker --web</a></div></div>
+        </div>
+
+        <div class="prompt-line">
+            <span class="user">tlhksy@github</span><span class="colon">:</span><span class="path">~/tools</span><span class="dollar">$</span>
+            <span class="cmd">ls ~/social/</span>
+        </div>
+        <div class="output social">
+            <a class="scholar" href="https://scholar.google.com.tr/citations?user=DkwEdJgAAAAJ&hl=tr" target="_blank" rel="noopener" title="Google Scholar">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 100 14 7 7 0 000-14z"/></svg>
+                <span>scholar</span>
+            </a>
+            <a class="twitter" href="https://twitter.com/tlhksy" target="_blank" rel="noopener" title="Twitter / X">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/></svg>
+                <span>twitter</span>
+            </a>
+            <a class="github" href="https://github.com/tlhksy" target="_blank" rel="noopener" title="GitHub">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+                <span>github</span>
+            </a>
+        </div>
+
+        <div class="divider" style="white-space: pre;">~~~~~~~~~^~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~^~~~~~~~~ contour</div>
+
+        <div class="prompt-line">
+            <span class="user">tlhksy@github</span><span class="colon">:</span><span class="path">~/tools</span><span class="dollar">$</span><span class="cursor"></span>
+        </div>
+
+    </div>
 </body>
 </html>
