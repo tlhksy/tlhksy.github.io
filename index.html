@@ -39,6 +39,15 @@
         /* ---- bio ---- */
         .bio { color: var(--base00); line-height: 1.55; max-width: 74ch; margin: 0; white-space: normal; }
         .bio b { color: var(--base01); }
+        .profile-row { display: flex; gap: 20px; align-items: flex-start; margin: 6px 0 4px; flex-wrap: wrap; }
+        .avatar {
+            width: 112px; height: 112px; border-radius: 50%; object-fit: cover;
+            border: 1px solid var(--base1);
+            filter: grayscale(1) contrast(1.03); flex: 0 0 auto;
+        }
+        .profile-text { flex: 1; min-width: 260px; }
+        .header-row { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; margin: 0 0 14px 0; }
+        .header-text { display: flex; flex-direction: column; gap: 3px; }
 
         /* ---- app tree ---- */
         .tree-node { white-space: pre; color: var(--base01); }
@@ -83,14 +92,12 @@
 <body>
     <div class="terminal">
 
-        <!-- ASCII motd: sun · wind · tree · contour = heliograf · anemograf · dendrograf · gis -->
-        <div class="banner"><span class="c-sun">     \ | /       </span><span class="c-dim">tlhksy@github — browser-native geospatial tools</span>
-<span class="c-sun">   -- (o) --     </span><span class="c-dim">no server · no upload · runs on device · MIT</span>
-<span class="c-wind">    ~  ~  ~      </span><span class="c-dim">falsification-first · methods before conclusions</span>
-<span class="c-tree">      ,^,        </span>
-<span class="c-tree">     /###\       </span><span class="c-terr">sun</span> <span class="c-dim">·</span> <span class="c-wind">wind</span> <span class="c-dim">·</span> <span class="c-tree">trees</span> <span class="c-dim">·</span> <span class="c-terr">terrain</span>
-<span class="c-terr">  .-~~~~~~~-.    </span>
-<span class="c-terr">~~~~~~~~~~~~~~~~~</span></div>
+        <div class="header-row">
+            <img class="avatar" src="avatar.png" alt="tlhksy portrait" width="112" height="112">
+            <div class="header-text"><span class="c-dim">tlhksy@github — browser-native geospatial tools</span>
+<span class="c-dim">no server · no upload · runs on device · MIT</span>
+<span class="c-dim">falsification-first · methods before conclusions</span></div>
+        </div>
 
         <div class="prompt-line">
             <span class="user">tlhksy@github</span><span class="colon">:</span><span class="path">~</span><span class="dollar">$</span>
@@ -101,7 +108,7 @@
             <span class="user">tlhksy@github</span><span class="colon">:</span><span class="path">~/tools</span><span class="dollar">$</span>
             <span class="cmd">cat profile.txt</span>
         </div>
-        <div class="output" style="white-space: pre; margin-bottom: 10px;">Hi, I am Talha AKSOY!
+        <div class="output" style="white-space: pre; margin-bottom: 10px;">Talha Aksoy @tlhksy!
 Landscape Architecture · Remote Sensing · GIS · Spatial Statistics · UAV</div>
         <p class="bio">I am an Associate Professor (Doçent) of Landscape Architecture at Kırklareli University,
 working where <b>remote sensing, GIS, spatial statistics and UAV photogrammetry</b> meet
