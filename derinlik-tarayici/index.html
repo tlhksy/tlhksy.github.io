@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Derinlik Tarayıcı</title>
+<style>
+/* Yerleşim: tam ekran WebGL tuvali; üstünde tek sütun ayar paneli, taramada HUD, sonrasında alt çubuk. */
+:root{
+  --bg:#0f151c; --panel:#18212b; --line:#2a3644; --fg:#e8edf2; --dim:#93a1b0;
+  --accent:#f2b33d; --accent-ink:#1c1405; --ok:#5fd39a; --bad:#ff7a6b;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans);overflow:hidden}
+[hidden]{display:none!important}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#home{position:fixed;inset:0;overflow-y:auto;background:var(--bg);
+  padding:calc(20px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:26px;line-height:1.15;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.lede{color:var(--dim);margin:0}
+.status{font:13px/1.45 var(--mono);padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--dim);background:var(--panel)}
+.status.ok{border-left-color:var(--ok)} .status.bad{border-left-color:var(--bad)}
+fieldset{border:1px solid var(--line);margin:0;padding:14px;display:flex;flex-direction:column;gap:14px}
+legend{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding:0 6px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.row label{flex:1;min-width:0}
+.row small{display:block;color:var(--dim);font-size:12px;line-height:1.35}
+select,input[type=range]{font:inherit;color:var(--fg)}
+select{background:var(--bg);border:1px solid var(--line);padding:8px 10px;border-radius:4px}
+input[type=range]{width:130px;accent-color:var(--accent)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+output{font:13px var(--mono);min-width:44px;text-align:right}
+button{font:600 15px var(--sans);border-radius:4px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:13px 16px;min-height:48px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}.btns button{flex:1 1 150px}
+.note{color:var(--dim);font-size:13px;margin:0}
+.note b{color:var(--fg);font-weight:600}
+/* AR sırasında DOM katmanı */
+#overlay{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;
+  padding:calc(12px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+#overlay>*{pointer-events:auto}
+.hud{align-self:flex-start;background:rgba(15,21,28,.78);padding:10px 12px;border-radius:4px;font:12px/1.55 var(--mono);font-variant-numeric:tabular-nums;white-space:pre}
+.hud b{color:var(--accent);font-size:17px}
+#viewerUI{position:fixed;left:0;right:0;bottom:0;background:rgba(15,21,28,.9);border-top:1px solid var(--line);
+  padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  display:flex;flex-direction:column;gap:10px}
+#stats{font:12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--dim);white-space:pre-wrap}
+#stats b{color:var(--fg)}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<main id="home"><div class="wrap">
+  <h1>Derinlik Tarayıcı</h1>
+  <p class="lede">Telefonun derinlik akışını ve konum izlemesini birleştirip metrik bir nokta bulutu üretir, PLY olarak verir.</p>
+  <div id="support" class="status">Cihaz denetleniyor…</div>
+
+  <fieldset>
+    <legend>Tarama ayarları</legend>
+    <div class="row"><label for="voxel">Voksel boyu<small>Aynı voksele düşen ölçümler ortalanır.</small></label>
+      <select id="voxel"><option value="0.01">1 cm</option><option value="0.02" selected>2 cm</option><option value="0.05">5 cm</option></select></div>
+    <div class="row"><label for="range">Azami menzil<small>Uzak derinlik gürültülüdür; kısa tutun.</small></label>
+      <input id="range" type="range" min="0.5" max="8" step="0.5" value="4"><output id="rangeOut">4.0 m</output></div>
+    <div class="row"><label for="minobs">En az gözlem<small>Daha az görülen vokseller sonuçtan atılır.</small></label>
+      <select id="minobs"><option>1</option><option selected>2</option><option>3</option><option>5</option></select></div>
+    <div class="row"><label for="flip">Dikey ekseni çevir<small>Bulut baş aşağı ya da yamuk çıkarsa açın.</small></label>
+      <input id="flip" type="checkbox"></div>
+  </fieldset>
+
+  <div class="btns">
+    <button id="start" class="primary" disabled>Taramayı başlat</button>
+    <button id="demo">Sentetik örneği aç</button>
+  </div>
+
+  <p class="note"><b>Derinlik kaynağı.</b> Android Chrome'da ARCore Depth API kullanılır: ToF sensörlü cihazlarda sensörden, diğerlerinde hareketten derinlik. iPhone/iPad LiDAR'ı tarayıcıya açık değildir; orada yalnızca sentetik örnek çalışır.</p>
+  <p class="note"><b>Çalıştırma.</b> Sayfa HTTPS üzerinden açılmalıdır (ör. GitHub Pages). Yavaş hareket edin, yüzeye 0,5–3 m mesafede kalın.</p>
+</div></main>
+
+<div id="overlay" hidden>
+  <div class="hud" id="hud">Başlatılıyor…</div>
+  <div class="btns">
+    <button id="pause">Duraklat</button>
+    <button id="stop" class="primary">Bitir</button>
+  </div>
+</div>
+
+<div id="viewerUI" hidden>
+  <div id="stats"></div>
+  <div class="btns">
+    <button id="save" class="primary">PLY indir</button>
+    <button id="again">Yeni tarama</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const canvas = $('gl');
+const gl = canvas.getContext('webgl', {xrCompatible:true, antialias:false, alpha:true});
+
+/* ---------- nokta deposu: voksel ızgarasında koşan ortalama ---------- */
+const MAX = 1200000, OFF = 65536, SPAN = 131072;
+const pos = new Float32Array(MAX*3), col = new Uint8Array(MAX*3), obs = new Uint16Array(MAX);
+const index = new Map();
+let n = 0, voxel = 0.02, maxRange = 4, minObs = 2, flipV = false, sourceLabel = '';
+
+function reset(){ n = 0; index.clear(); uploaded = 0; drawCount = 0; }
+function addPoint(x,y,z,r,g,b){
+  const ix = Math.floor(x/voxel)+OFF, iy = Math.floor(y/voxel)+OFF, iz = Math.floor(z/voxel)+OFF;
+  if (ix<0||iy<0||iz<0||ix>=SPAN||iy>=SPAN||iz>=SPAN) return;
+  const key = (ix*SPAN+iy)*SPAN+iz;
+  let i = index.get(key);
+  if (i === undefined){
+    if (n >= MAX) return;
+    i = n++; index.set(key,i);
+    pos[3*i]=x; pos[3*i+1]=y; pos[3*i+2]=z; col[3*i]=r; col[3*i+1]=g; col[3*i+2]=b; obs[i]=1;
+    return;
+  }
+  const c = obs[i]; if (c < 65535) obs[i] = c+1;
+  const w = 1/Math.min(c+1,32);
+  pos[3*i]+=(x-pos[3*i])*w; pos[3*i+1]+=(y-pos[3*i+1])*w; pos[3*i+2]+=(z-pos[3*i+2])*w;
+}
+function filtered(){
+  let m = 0; for (let i=0;i<n;i++) if (obs[i]>=minObs) m++;
+  const p = new Float32Array(m*3), c = new Uint8Array(m*3), o = new Uint16Array(m);
+  const lo=[Infinity,Infinity,Infinity], hi=[-Infinity,-Infinity,-Infinity];
+  for (let i=0,k=0;i<n;i++){ if (obs[i]<minObs) continue;
+    for (let a=0;a<3;a++){ const v=pos[3*i+a]; p[3*k+a]=v; c[3*k+a]=col[3*i+a]; if(v<lo[a])lo[a]=v; if(v>hi[a])hi[a]=v; }
+    o[k++]=obs[i]; }
+  return {n:m,pos:p,col:c,obs:o,lo,hi};
+}
+/* kamera rengi yoksa yüksekliğe göre renk */
+const RAMP = [[38,70,140],[40,150,170],[110,200,120],[240,200,70],[235,110,60]];
+const rgb3 = [0,0,0];
+function ramp(y){
+  let t = (y+1.5)/3; t = t<0?0:t>1?1:t; t *= RAMP.length-1;
+  const i = Math.min(RAMP.length-2, Math.floor(t)), f = t-i, a = RAMP[i], b = RAMP[i+1];
+  rgb3[0]=a[0]+(b[0]-a[0])*f; rgb3[1]=a[1]+(b[1]-a[1])*f; rgb3[2]=a[2]+(b[2]-a[2])*f;
+}
+
+/* ---------- WebGL ---------- */
+function program(vs, fs, attribs){
+  const p = gl.createProgram();
+  [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]].forEach(([t,src])=>{
+    const s = gl.createShader(t); gl.shaderSource(s,src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p,s); });
+  attribs.forEach((a,i)=>gl.bindAttribLocation(p,i,a));
+  gl.linkProgram(p); return p;
+}
+let ptProg, uMVP, uSize, posBuf, colBuf, uploaded = 0, drawCount = 0;
+let camProg, camFbo, quadBuf; const CW = 256, CH = 256, camPix = new Uint8Array(CW*CH*4);
+function initGL(){
+  ptProg = program(
+    'attribute vec3 aPos;attribute vec3 aCol;uniform mat4 uMVP;uniform float uSize;varying vec3 vCol;'+
+    'void main(){gl_Position=uMVP*vec4(aPos,1.);gl_PointSize=clamp(uSize/gl_Position.w,1.5,28.);vCol=aCol;}',
+    'precision mediump float;varying vec3 vCol;void main(){gl_FragColor=vec4(vCol,1.);}', ['aPos','aCol']);
+  uMVP = gl.getUniformLocation(ptProg,'uMVP'); uSize = gl.getUniformLocation(ptProg,'uSize');
+  posBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,posBuf); gl.bufferData(gl.ARRAY_BUFFER,pos.byteLength,gl.DYNAMIC_DRAW);
+  colBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,colBuf); gl.bufferData(gl.ARRAY_BUFFER,col.byteLength,gl.DYNAMIC_DRAW);
+  camProg = program('attribute vec2 aP;varying vec2 vUV;void main(){vUV=aP*.5+.5;gl_Position=vec4(aP,0.,1.);}',
+    'precision mediump float;varying vec2 vUV;uniform sampler2D uT;void main(){gl_FragColor=texture2D(uT,vUV);}', ['aP']);
+  quadBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,CW,CH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  camFbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,camFbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.bindTexture(gl.TEXTURE_2D,null);
+}
+function uploadNew(){
+  if (n > uploaded){
+    gl.bindBuffer(gl.ARRAY_BUFFER,posBuf); gl.bufferSubData(gl.ARRAY_BUFFER,uploaded*12,pos.subarray(uploaded*3,n*3));
+    gl.bindBuffer(gl.ARRAY_BUFFER,colBuf); gl.bufferSubData(gl.ARRAY_BUFFER,uploaded*3,col.subarray(uploaded*3,n*3));
+    uploaded = n;
+  }
+  drawCount = n;
+}
+function draw(mvp, size){
+  gl.useProgram(ptProg); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+  gl.uniformMatrix4fv(uMVP,false,mvp); gl.uniform1f(uSize,size);
+  gl.bindBuffer(gl.ARRAY_BUFFER,posBuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,colBuf); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.UNSIGNED_BYTE,true,0,0);
+  if (drawCount) gl.drawArrays(gl.POINTS,0,drawCount);
+}
+function mul(a,b){ const o = new Float32Array(16);
+  for (let c=0;c<4;c++) for (let r=0;r<4;r++) o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+  return o; }
+
+/* ---------- WebXR taraması ---------- */
+let session = null, refSpace = null, binding = null, hasCam = false, paused = false, lastCap = 0, lastHud = 0;
+let validPct = 0, depthDesc = '', xrError = '';
+
+async function startScan(){
+  readSettings(); reset(); xrError = ''; paused = false; $('pause').textContent = 'Duraklat';
+  $('overlay').hidden = false;
+  try{
+    session = await navigator.xr.requestSession('immersive-ar', {
+      requiredFeatures:['depth-sensing'],
+      optionalFeatures:['dom-overlay','camera-access'],
+      depthSensing:{usagePreference:['cpu-optimized'], dataFormatPreference:['luminance-alpha','float32']},
+      domOverlay:{root:$('overlay')}
+    });
+    await gl.makeXRCompatible();
+    session.updateRenderState({baseLayer:new XRWebGLLayer(session,gl)});
+    refSpace = await session.requestReferenceSpace('local');
+    hasCam = !!(session.enabledFeatures && session.enabledFeatures.includes('camera-access') && window.XRWebGLBinding);
+    if (hasCam) binding = new XRWebGLBinding(session,gl);
+    session.addEventListener('end', onSessionEnd);
+    $('home').hidden = true;
+    sourceLabel = 'WebXR derinlik taraması';
+    session.requestAnimationFrame(onXRFrame);
+  }catch(e){
+    $('overlay').hidden = true;
+    if (session){ try{ session.end(); }catch(_){} session = null; }
+    setSupport('Oturum açılamadı: '+(e.message||e.name)+'. Bu cihaz derinlik algılamayı desteklemiyor olabilir.', 'bad');
+  }
+}
+function onXRFrame(t, frame){
+  if (!session) return;
+  session.requestAnimationFrame(onXRFrame);
+  const layer = session.renderState.baseLayer;
+  const pose = frame.getViewerPose(refSpace);
+  if (pose && !paused && t-lastCap > 100 && !pose.emulatedPosition){ lastCap = t; capture(frame, pose.views[0]); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
+  gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  if (pose) for (const view of pose.views){
+    const vp = layer.getViewport(view); gl.viewport(vp.x,vp.y,vp.width,vp.height);
+    draw(mul(view.projectionMatrix, view.transform.inverse.matrix), voxel*view.projectionMatrix[5]*vp.height*0.6);
+  }
+  if (t-lastHud > 250){ lastHud = t;
+    $('hud').innerHTML = '<b>'+n.toLocaleString('tr-TR')+'</b> voksel'+(n>=MAX?' (dolu)':'')+'\n'+
+      (pose ? (pose.emulatedPosition?'konum izleme zayıf':'geçerli derinlik %'+validPct) : 'konum izleme yok')+'\n'+
+      depthDesc+(hasCam?' · renk açık':' · renk yok')+(paused?'\nDURAKLATILDI':'')+(xrError?'\n'+xrError:'');
+  }
+}
+function capture(frame, view){
+  let d;
+  try{ d = frame.getDepthInformation(view); }catch(e){ xrError = 'derinlik: '+e.message; return; }
+  if (!d) return;
+  const fmt = session.depthDataFormat;
+  const data = fmt==='float32' ? new Float32Array(d.data) : new Uint16Array(d.data);
+  const w = d.width, h = d.height, k = d.rawValueToMeters, M = d.normDepthBufferFromNormView.matrix;
+  const P = view.projectionMatrix, T = view.transform.matrix;
+  depthDesc = w+'×'+h+' '+fmt;
+  const rgb = hasCam ? grabCamera(view) : null;
+  const aspect = P[0] ? P[5]/P[0] : 1;                 // genişlik / yükseklik
+  const nU = aspect>=1 ? Math.min(220,Math.round(100*aspect)) : 100;
+  const nV = aspect>=1 ? 100 : Math.min(220,Math.round(100/aspect));
+  let valid = 0;
+  for (let j=0;j<nV;j++){
+    const v = (j+0.5)/nV, vv = flipV ? 1-v : v;
+    for (let i=0;i<nU;i++){
+      const u = (i+0.5)/nU;
+      // görüntü koordinatı (sol üst köken) -> derinlik tamponu koordinatı
+      const du = M[0]*u+M[4]*vv+M[12], dv = M[1]*u+M[5]*vv+M[13];
+      if (du<0||du>=1||dv<0||dv>=1) continue;
+      const dist = data[Math.floor(dv*h)*w+Math.floor(du*w)]*k;   // kamera ekseni boyunca metre
+      if (!(dist>0.15 && dist<=maxRange)) continue;
+      valid++;
+      const x = dist*((2*u-1)+P[8])/P[0], y = dist*((1-2*v)+P[9])/P[5], z = -dist;
+      const wx = T[0]*x+T[4]*y+T[8]*z+T[12], wy = T[1]*x+T[5]*y+T[9]*z+T[13], wz = T[2]*x+T[6]*y+T[10]*z+T[14];
+      if (rgb){
+        const o = (Math.min(CH-1,Math.floor((1-v)*CH))*CW+Math.min(CW-1,Math.floor(u*CW)))*4;
+        addPoint(wx,wy,wz,rgb[o],rgb[o+1],rgb[o+2]);
+      } else { ramp(wy); addPoint(wx,wy,wz,rgb3[0],rgb3[1],rgb3[2]); }
+    }
+  }
+  validPct = Math.round(100*valid/(nU*nV));
+  uploadNew();
+}
+function grabCamera(view){
+  try{
+    if (!view.camera) return null;
+    const tex = binding.getCameraImage(view.camera);
+    if (!tex) return null;
+    gl.bindFramebuffer(gl.FRAMEBUFFER,camFbo); gl.viewport(0,0,CW,CH); gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(camProg); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+    gl.disableVertexAttribArray(1);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    gl.readPixels(0,0,CW,CH,gl.RGBA,gl.UNSIGNED_BYTE,camPix);
+    gl.bindTexture(gl.TEXTURE_2D,null);
+    return camPix;
+  }catch(e){ hasCam = false; xrError = 'renk kapatıldı: '+e.message; return null; }
+}
+function onSessionEnd(){
+  session = null; binding = null; $('overlay').hidden = true;
+  if (n === 0){ $('home').hidden = false; setSupport('Hiç nokta toplanmadı. Derinlik akışı gelmemiş olabilir.', 'bad'); return; }
+  showViewer();
+}
+
+/* ---------- sonuç görüntüleyici ---------- */
+let cloud = null, yaw = 0.6, pitch = 0.35, dist = 3, target = [0,0,0];
+function showViewer(){
+  cloud = filtered();
+  if (cloud.n === 0){ minObs = 1; cloud = filtered(); }
+  gl.bindBuffer(gl.ARRAY_BUFFER,posBuf); gl.bufferSubData(gl.ARRAY_BUFFER,0,cloud.pos);
+  gl.bindBuffer(gl.ARRAY_BUFFER,colBuf); gl.bufferSubData(gl.ARRAY_BUFFER,0,cloud.col);
+  drawCount = cloud.n;
+  const s = [0,1,2].map(a=>cloud.hi[a]-cloud.lo[a]);
+  target = [0,1,2].map(a=>(cloud.hi[a]+cloud.lo[a])/2);
+  dist = Math.max(0.5, Math.hypot(s[0],s[1],s[2])*1.1); yaw = 0.6; pitch = 0.35;
+  $('stats').innerHTML = sourceLabel+'\n<b>'+cloud.n.toLocaleString('tr-TR')+'</b> nokta (≥'+minObs+' gözlem; ham '+n.toLocaleString('tr-TR')+
+    ') · voksel '+(voxel*100)+' cm\nkapsam '+s[0].toFixed(2)+' × '+s[2].toFixed(2)+' × '+s[1].toFixed(2)+' m (en × boy × yükseklik)';
+  $('home').hidden = true; $('viewerUI').hidden = false;
+  render();
+}
+function render(){
+  if (session || $('viewerUI').hidden) return;
+  const dpr = Math.min(2, window.devicePixelRatio||1);
+  const W = Math.round(canvas.clientWidth*dpr), H = Math.round(canvas.clientHeight*dpr);
+  if (canvas.width!==W||canvas.height!==H){ canvas.width=W; canvas.height=H; }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,W,H);
+  gl.clearColor(0.059,0.082,0.11,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const f = 1/Math.tan(0.45), near = dist*0.02, far = dist*20;
+  const P = new Float32Array([f/(W/H),0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0]);
+  const cp = Math.cos(pitch), z = [cp*Math.sin(yaw), Math.sin(pitch), cp*Math.cos(yaw)];
+  const eye = [target[0]+z[0]*dist, target[1]+z[1]*dist, target[2]+z[2]*dist];
+  let x = [z[2],0,-z[0]]; const xl = Math.hypot(x[0],x[2])||1; x = [x[0]/xl,0,x[2]/xl];
+  const y = [z[1]*x[2]-z[2]*x[1], z[2]*x[0]-z[0]*x[2], z[0]*x[1]-z[1]*x[0]];
+  const dot = (a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const V = new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,eye),-dot(y,eye),-dot(z,eye),1]);
+  draw(mul(P,V), voxel*f*H*0.6);
+}
+const ptrs = new Map(); let pinch = 0;
+canvas.addEventListener('pointerdown', e=>{ canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,[e.clientX,e.clientY]); pinch = 0; });
+canvas.addEventListener('pointermove', e=>{
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  if (ptrs.size === 1){ yaw -= (e.clientX-p[0])*0.008; pitch = Math.max(-1.5,Math.min(1.5,pitch+(e.clientY-p[1])*0.008)); }
+  ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if (ptrs.size === 2){ const [a,b] = [...ptrs.values()], d = Math.hypot(a[0]-b[0],a[1]-b[1]);
+    if (pinch) dist = Math.max(0.1, dist*pinch/d); pinch = d; }
+  render();
+});
+['pointerup','pointercancel'].forEach(t=>canvas.addEventListener(t, e=>{ ptrs.delete(e.pointerId); pinch = 0; }));
+canvas.addEventListener('wheel', e=>{ e.preventDefault(); dist = Math.max(0.1, dist*Math.exp(e.deltaY*0.001)); render(); }, {passive:false});
+window.addEventListener('resize', render);
+
+/* ---------- PLY (ikili, Z yukarı, metre) ---------- */
+function savePLY(){
+  const c = cloud, head = new TextEncoder().encode(
+    'ply\nformat binary_little_endian 1.0\ncomment Derinlik Tarayici; birim metre; Z yukari (x=X, y=-Z_xr, z=Y_xr); yerel koordinat, jeoreferans yok\n'+
+    'comment voksel '+voxel+' m; azami menzil '+maxRange+' m; en az gozlem '+minObs+'\n'+
+    'element vertex '+c.n+'\nproperty float x\nproperty float y\nproperty float z\n'+
+    'property uchar red\nproperty uchar green\nproperty uchar blue\nproperty ushort obs\nend_header\n');
+  const buf = new ArrayBuffer(head.length+c.n*17), dv = new DataView(buf);
+  new Uint8Array(buf).set(head);
+  for (let i=0,o=head.length;i<c.n;i++,o+=17){
+    dv.setFloat32(o,c.pos[3*i],true); dv.setFloat32(o+4,-c.pos[3*i+2],true); dv.setFloat32(o+8,c.pos[3*i+1],true);
+    dv.setUint8(o+12,c.col[3*i]); dv.setUint8(o+13,c.col[3*i+1]); dv.setUint8(o+14,c.col[3*i+2]); dv.setUint16(o+15,c.obs[i],true);
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([buf],{type:'application/octet-stream'}));
+  a.download = 'tarama_'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.ply';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 10000);
+}
+
+/* ---------- sentetik örnek: zemin, duvar, gövde ve taç ---------- */
+function demo(){
+  readSettings(); reset(); sourceLabel = 'SENTETİK ÖRNEK (gerçek ölçüm değil)';
+  const s = Math.max(voxel,0.02), noise = () => (Math.random()-0.5)*0.008;
+  const put = (x,y,z) => { ramp(y); for (let r=0;r<3;r++) addPoint(x+noise(),y+noise(),z+noise(),rgb3[0],rgb3[1],rgb3[2]); };
+  for (let x=-2;x<=2;x+=s) for (let z=-2;z<=2;z+=s) put(x,-1.2,z);
+  for (let x=-2;x<=2;x+=s) for (let y=-1.2;y<=1.2;y+=s) put(x,y,-2);
+  for (let y=-1.2;y<=0;y+=s) for (let a=0;a<6.283;a+=s/0.12) put(0.12*Math.cos(a),y,0.12*Math.sin(a));
+  for (let p=-1.57;p<=1.57;p+=s/0.7){ const r = 0.7*Math.cos(p);
+    for (let a=0;a<6.283;a+=s/Math.max(r,0.05)) put(r*Math.cos(a),0.5+0.7*Math.sin(p),r*Math.sin(a)); }
+  showViewer();
+}
+
+/* ---------- arayüz ---------- */
+function readSettings(){
+  voxel = parseFloat($('voxel').value); maxRange = parseFloat($('range').value);
+  minObs = parseInt($('minobs').value,10); flipV = $('flip').checked;
+}
+function setSupport(msg, cls){ const el = $('support'); el.textContent = msg; el.className = 'status '+(cls||''); }
+$('range').addEventListener('input', ()=>{ $('rangeOut').textContent = parseFloat($('range').value).toFixed(1)+' m'; });
+$('start').addEventListener('click', startScan);
+$('demo').addEventListener('click', demo);
+$('stop').addEventListener('click', ()=>{ if (session) session.end(); });
+$('pause').addEventListener('click', ()=>{ paused = !paused; $('pause').textContent = paused ? 'Sürdür' : 'Duraklat'; });
+$('save').addEventListener('click', savePLY);
+$('again').addEventListener('click', ()=>{ $('viewerUI').hidden = true; $('home').hidden = false; reset(); cloud = null; });
+
+(async function boot(){
+  if (!gl){ setSupport('WebGL başlatılamadı; uygulama bu tarayıcıda çalışmaz.', 'bad'); $('demo').disabled = true; return; }
+  initGL();
+  if (!window.isSecureContext){ setSupport('Sayfa güvenli bağlamda değil. Kamera ve derinlik için HTTPS gerekir.', 'bad'); return; }
+  if (!navigator.xr){ setSupport('Bu tarayıcıda WebXR yok. iOS Safari derinlik sensörünü web sayfalarına açmıyor; Android Chrome gerekir.', 'bad'); return; }
+  let ok = false; try{ ok = await navigator.xr.isSessionSupported('immersive-ar'); }catch(e){}
+  if (!ok){ setSupport('Tarayıcı WebXR tanıyor ama bu cihazda AR oturumu yok (ARCore kurulu mu?).', 'bad'); return; }
+  setSupport('AR oturumu destekleniyor. Derinlik desteği oturum açılınca kesinleşir.', 'ok');
+  $('start').disabled = false;
+})();
+</script>
+</body>
+</html>
