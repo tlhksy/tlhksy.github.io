@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EGIM8 kullanım rehberi</title>
+<meta name="description" content="AutoCAD'de izohipsler üzerinde sabit eğimli güzergâh çizen ve eğim denetleyen AutoLISP programının kullanım rehberi.">
+<style>
+:root{--bg:#fdf6e3;--pan:#eee8d5;--ink:#073642;--mut:#4f646c;--line:#cfc8b2;--blue:#1a6ca8;--org:#b83f0e;--grn:#5f6d00}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Consolas,'Cascadia Code','Lucida Console',Menlo,monospace}
+main{max-width:820px;margin:0 auto;padding:24px 20px 72px}
+a{color:var(--blue);text-underline-offset:4px}
+a:focus-visible{outline:3px solid var(--org);outline-offset:3px}
+h1{font-size:2rem;line-height:1.2;margin:28px 0 8px}
+h2{font-size:1.3rem;line-height:1.3;margin:52px 0 12px;padding-top:14px;border-top:1px solid var(--line)}
+h3{font-size:1.05rem;margin:30px 0 6px;color:var(--grn)}
+p{margin:0 0 14px;max-width:72ch}
+li{margin:0 0 8px;max-width:70ch}
+ol,ul{padding-left:1.6em;margin:0 0 16px}
+code{background:var(--pan);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:#073642;color:#eee8d5;padding:16px;border-radius:4px;overflow-x:auto;font-size:.88rem;line-height:1.55;margin:0 0 16px}
+pre code{background:none;padding:0;overflow-wrap:normal}
+.get{display:inline-block;background:var(--org);color:#fff;font-weight:bold;text-decoration:none;padding:12px 18px;border-radius:4px;margin:6px 0}
+.get:hover{background:#8f2f08}
+.note{background:var(--pan);padding:14px 16px;border-radius:4px;margin:0 0 18px}
+.note p:last-child{margin:0}
+video,img{width:100%;height:auto;display:block;border-radius:4px;background:#13171c}
+figure{margin:14px 0 20px}
+figcaption{color:var(--mut);font-size:.88rem;margin-top:6px}
+.t{overflow-x:auto;margin:0 0 18px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid var(--line)}
+th{color:var(--mut)}
+.n{white-space:nowrap}
+@media(max-width:560px){body{font-size:15px}h1{font-size:1.6rem}}
+</style>
+</head>
+<body>
+<main>
+<a href="../">← ~/tools</a>
+<h1>EGIM8 kullanım rehberi</h1>
+<p>AutoCAD'de izohipsler (eşyükselti eğrileri) üzerinde istediğiniz eğimde güzergâh çizer, iki eğri arasındaki arazi eğimini denetler. Başlangıç ayarı 5 m izohips aralığı ve %8 eğimdir; ikisi de değiştirilebilir.</p>
+<p><a class="get" href="EGIM8.lsp" download>EGIM8.lsp dosyasını indir</a></p>
+<div class="note"><p><b>Deneme sürümü.</b> Program henüz AutoCAD içinde denenmedi. İlk kullanımı çiziminizin bir kopyasında yapın ve sonucu <code>DIST</code> komutuyla ölçerek doğrulayın.</p></div>
+
+<figure>
+<video controls preload="none" poster="kapak.jpg" src="EGIM8_anlatim.mp4"></video>
+<figcaption>Yükleme ve kullanım, 61 saniye, sessiz. Ekranlar temsilidir, gerçek AutoCAD kaydı değildir.</figcaption>
+</figure>
+
+<h2 id="hesap">Hesabın mantığı</h2>
+<p>Komşu iki izohips arasındaki kot farkı sabittir. Bu yüzden istenen eğim, iki eğri arasında gidilecek yatay mesafeyi belirler:</p>
+<pre><code>yatay mesafe = izohips aralığı / (eğim / 100)
+5 / 0,08     = 62,5 m</code></pre>
+<p>İki eğri arasında bundan kısa bir çizgi %8'den dik, uzun bir çizgi %8'den yatıktır.</p>
+<div class="t"><table>
+<tr><th>Eğim</th><th>5 m aralık için yatay mesafe</th></tr>
+<tr><td>%5</td><td>100 m</td></tr><tr><td>%6</td><td>83,33 m</td></tr><tr><td>%8</td><td>62,5 m</td></tr><tr><td>%10</td><td>50 m</td></tr><tr><td>%12</td><td>41,67 m</td></tr>
+</table></div>
+
+<h2 id="yukleme">Yükleme</h2>
+<p>Bilgisayarda çalışan AutoCAD gerekir; telefon ve web sürümlerinde çalışmaz. AutoCAD LT, AutoLISP'i 2024 sürümünden beri destekler.</p>
+<ol>
+<li>EGIM8.lsp dosyasını bilgisayarınıza indirin.</li>
+<li>Komut satırına <code>APPLOAD</code> yazıp Enter'a basın.</li>
+<li>Dosyayı seçip <b>Load</b> düğmesine basın.</li>
+<li>Güvenlik uyarısı çıkarsa dosya adını kontrol edip <b>Load</b> deyin.</li>
+<li>Yüklendi yazısını görünce <b>Close</b> ile pencereyi kapatın.</li>
+</ol>
+<figure><img src="yukleme.jpg" alt="Yükleme penceresinde EGIM8.lsp seçili, Load düğmesine basılıyor" width="1280" height="720" loading="lazy"><figcaption>Temsili yükleme penceresi.</figcaption></figure>
+<p>Komut satırında şu yazı çıkarsa program hazırdır:</p>
+<pre><code>EGIM8 yuklendi. Komutlar: EGIMYOL, EGIMANALIZ, EGIMKONTROL, EGIMAYAR</code></pre>
+<p>Program yalnızca o an açık olan çizime yüklenir. Her çizimde kendiliğinden yüklenmesi için <code>APPLOAD</code> penceresinde <b>Startup Suite &gt; Contents &gt; Add</b> yolundan dosyayı ekleyin.</p>
+
+<h2 id="ayar">Önce ayarlar: EGIMAYAR</h2>
+<p>Çiziminiz metre değilse ya da başka bir eğim istiyorsanız önce bunu çalıştırın. Üç değer sorar; değişmeyecek olanı Enter ile geçin.</p>
+<div class="t"><table>
+<tr><th>Soru</th><th>Ne yazılır</th></tr>
+<tr><td>Izohips araligi (m)</td><td>Eğriler arasındaki kot farkı, metre olarak</td></tr>
+<tr><td>Egim (%)</td><td>Yalnızca sayı, örneğin <code>6</code> ya da <code>8.33</code></td></tr>
+<tr><td>1 metre kac cizim birimi?</td><td>Çizim metre ise 1, cm ise 100, mm ise 1000</td></tr>
+</table></div>
+<div class="note"><p><b>Birim yanlışsa bütün sonuçlar yanlış çıkar.</b> Emin değilseniz uzunluğunu bildiğiniz bir çizgiyi <code>DIST</code> ile ölçün.</p></div>
+<p>Ayarlar açık çizim için geçerlidir. Başka bir çizimde ya da AutoCAD yeniden açıldığında 5 m, %8 ve 1 değerlerine döner.</p>
+
+<h2 id="komutlar">Komutlar</h2>
+<h3>EGIMYOL: sabit eğimli güzergâh</h3>
+<ol>
+<li><code>EGIMYOL</code> yazın.</li>
+<li>Başlangıç izohipsine, yolun başlayacağı noktadan tıklayın.</li>
+<li>Komşu izohipse, gitmek istediğiniz yönde tıklayın. Program 62,5 m'lik çemberin eğriyi kestiği noktalardan tıklamanıza en yakın olanı seçer.</li>
+<li>Her izohipste aynısını tekrarlayın. <code>Geri</code> son parçayı siler.</li>
+<li>Enter ile bitirin. Parçalar tek bir polyline olur, toplam uzunluk yazılır.</li>
+</ol>
+<figure><img src="yol-adim.jpg" alt="Çember komşu izohipsi iki noktada kesiyor, tıklamaya yakın olana %8 eğimli çizgi çiziliyor" width="1280" height="720" loading="lazy"><figcaption>Çember komşu eğriyi iki noktada keser; yönü tıklamanız belirler.</figcaption></figure>
+<figure><img src="yol-sonuc.jpg" alt="Dört izohips aralığını geçen 250 metrelik güzergâh" width="1280" height="720" loading="lazy"><figcaption>Örnek: 4 aralık, 20 m kot farkı, 250 m yatay uzunluk.</figcaption></figure>
+<p>Arazi istenen eğimden zaten yatıksa çember komşu eğriye ulaşmaz. Program bu durumda tıkladığınız noktaya doğrudan bağlanır ve gerçek, daha düşük eğimi yazar.</p>
+
+<h3>EGIMANALIZ: iki eğri arasını tarama</h3>
+<ol>
+<li><code>EGIMANALIZ</code> yazın, komşu iki izohipsi sırayla seçin.</li>
+<li>Örnekleme aralığını girin; Enter 5 m kabul eder.</li>
+<li>Kırmızı çizgiler sınırı aşan, yeşil çizgiler uygun yerleri gösterir. En az ve en çok eğim ile aşan örneklerin oranı yazılır.</li>
+</ol>
+<figure><img src="analiz.jpg" alt="İki izohips arası kırmızı ve yeşil çizgilerle taranmış" width="1280" height="720" loading="lazy"><figcaption>Örnek tarama. Eğriler yaklaştıkça eğim artar.</figcaption></figure>
+<p>Her örnekte birinci eğriden ikinciye en kısa yatay mesafe ölçülür. Eğrileri ters sırayla seçmek sonucu biraz değiştirebilir.</p>
+
+<h3>EGIMKONTROL: iki nokta arası</h3>
+<p>İki nokta seçin, aralarında kaç izohips aralığı olduğunu yazın. Yatay mesafeyi, kot farkını ve eğimi verir; sınır için gereken en az mesafeyi de gösterir. Eğimi nokta kotlarından değil, yazdığınız aralık sayısından hesaplar.</p>
+
+<h2 id="katmanlar">Oluşan katmanlar</h2>
+<div class="t"><table>
+<tr><th>Katman</th><th>İçerik</th></tr>
+<tr><td class="n">EGIM_GUZERGAH</td><td>Güzergâh çizgisi</td></tr>
+<tr><td class="n">EGIM_YAZI</td><td>Parça eğimi ve uzunluğu</td></tr>
+<tr><td class="n">EGIM_ANALIZ</td><td>Kırmızı ve yeşil tarama çizgileri</td></tr>
+</table></div>
+
+<h2 id="sorunlar">Sorun çıkarsa</h2>
+<div class="t"><table>
+<tr><th>Mesaj ya da durum</th><th>Ne yapmalı</th></tr>
+<tr><td>Unknown command</td><td>Program bu çizime yüklenmemiş. <code>APPLOAD</code> ile yeniden yükleyin.</td></tr>
+<tr><td>Bu nesne bir egri degil</td><td>Eğri blok ya da xref içinde olabilir. Kopya üzerinde patlatın (<code>EXPLODE</code>) ya da polyline, spline, line veya arc seçin.</td></tr>
+<tr><td>Cember bu izohipsi kesmiyor</td><td>Eğri parçalı ya da kısa. Aynı kotun diğer parçasına tıklayın veya parçaları <code>JOIN</code> ile birleştirin.</td></tr>
+<tr><td>UYARI: iki egrinin kot farki…</td><td>Bir eğri atlanmış ya da birim yanlış. <code>Geri</code> yazıp komşu eğriyi seçin, <code>EGIMAYAR</code> ile birimi denetleyin.</td></tr>
+<tr><td>UYARI: bu parca izohipsi arada da kesiyor</td><td>Çizgi eğriyi yol üzerinde bir kez daha kesiyor; eğim yer yer daha yüksek. <code>Geri</code> yazıp öbür yönü deneyin.</td></tr>
+<tr><td>Yatay adım beklenenden çok küçük ya da büyük</td><td><code>EGIMAYAR</code> içindeki birim değerini düzeltin.</td></tr>
+</table></div>
+
+<h2 id="sinirlar">Varsayımlar ve sınırlar</h2>
+<ul>
+<li>Verilen eğim, iki izohips arasındaki <b>ortalama</b> eğimdir. Aradaki tümsek ve çukurlar 5 m'lik izohipsten görülemez.</li>
+<li>Eğrilerin hepsi sıfır kotundaysa program atladığınız bir eğriyi fark edemez.</li>
+<li>Güzergâh düz parçalardan oluşur. Kurp, enkesit, kazı ve dolgu hesabı yapmaz.</li>
+<li>Uzunluklar yataydır. %8 eğimde 62,5 m yatay parçanın eğik uzunluğu 62,7 m'dir.</li>
+<li>Uygulama projesinde ölçülmüş arazi verisiyle doğrulama gerekir.</li>
+</ul>
+
+<h2 id="kalici">Başlangıç değerini kalıcı değiştirme</h2>
+<p>EGIM8.lsp dosyasını Not Defteri ile açın, aşağıdaki satırda <code>8.0</code> yerine kendi değerinizi yazıp kaydedin. Yeni bir çizimde yeniden yükleyin.</p>
+<pre><code>(if (null *eg:s*) (setq *eg:s* 8.0))   ; egim (%)</code></pre>
+</main>
+</body>
+</html>
